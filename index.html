@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020b1f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>S.A.G.E. Study Assistant</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--b1:#1e7bff;--b2:#5fd4ff;--tx:#dff1ff;--dim:#7fa6cc;--ok:#2cff9a;--bad:#ff5c7a;--panel:rgba(8,32,80,.55)}
+html,body{height:100%}
+body{background:radial-gradient(ellipse at 50% 35%,#06255a 0,#020b1f 70%) fixed;color:var(--tx);font-family:'Segoe UI',Roboto,system-ui,sans-serif;overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;gap:14px;padding:14px;max-width:1500px;margin:auto;min-height:100vh;min-height:100dvh;
+ grid-template-columns:250px 1fr 380px;grid-template-rows:auto minmax(380px,1fr) 250px;
+ grid-template-areas:"head head head" "nav stage side" "stats log side"}
+.box{background:var(--panel);border:1px solid rgba(60,150,255,.6);box-shadow:0 0 18px rgba(30,123,255,.3) inset;border-radius:6px;padding:14px;position:relative;min-width:0}
+header{grid-area:head;display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;flex:none}
+header h1{font-size:1.5rem;letter-spacing:.2em;color:#fff}
+header small{color:var(--dim);display:block}
+.sp{flex:1}
+.online{display:flex;align-items:center;gap:8px;color:var(--ok);font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.off .dot{background:var(--bad);box-shadow:0 0 10px var(--bad)}.off{color:var(--bad)}
+.clock{text-align:right;border-left:1px solid rgba(95,212,255,.4);padding-left:14px}
+.clock b{font-size:1.4rem;display:block}.clock span{color:var(--dim);font-size:.85rem}
+#install{display:none;background:none;border:1px solid var(--b2);border-radius:6px;padding:6px 10px;color:var(--b2);cursor:pointer}
+nav{grid-area:nav;display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;align-items:center;gap:12px;background:none;border:0;padding:14px 12px;border-radius:4px;cursor:pointer;color:var(--tx);text-align:left;min-height:48px}
+nav button svg{width:24px;height:24px;stroke:var(--b2);fill:none;stroke-width:1.8;flex:none}
+nav button.on{background:linear-gradient(90deg,rgba(30,123,255,.55),rgba(30,123,255,.1));box-shadow:inset 3px 0 var(--b2)}
+.stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#wave{position:absolute;inset:0;width:100%;height:100%}
+.ring{position:relative;width:min(250px,60vw);aspect-ratio:1;display:grid;place-items:center;z-index:2}
+.r{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--b2);border-bottom-color:var(--b1);box-shadow:0 0 22px rgba(30,123,255,.6);animation:spin 6s linear infinite}
+.r2{inset:12%;border-style:dashed;border-color:rgba(95,212,255,.5);animation-duration:14s;animation-direction:reverse;box-shadow:none}
+.listening .r{animation-duration:1.6s}
+@keyframes spin{to{transform:rotate(360deg)}}
+#mic{width:58%;aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle,#0b3a85,#06204d);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 30px rgba(30,123,255,.55)}
+#mic svg{width:50%;fill:#a9e4ff}
+.speaking #mic{box-shadow:0 0 40px var(--ok)}
+#lab{margin-top:18px;font-size:1.7rem;font-weight:600;z-index:2;text-align:center}
+#sub{color:var(--b2);z-index:2;text-align:center;min-height:1.4em;padding:0 10px}
+.side{grid-area:side;display:flex;flex-direction:column;gap:14px;min-height:0}
+.hello{display:flex;gap:14px;align-items:center}
+.hello svg{width:48px;flex:none}
+.hello h2{font-weight:500}.hello h2 span{color:var(--b2);font-weight:700}
+.hello p{color:var(--tx);opacity:.9}
+#panel{flex:1;overflow:auto;min-height:260px}
+#panel h3{margin-bottom:10px;font-size:1.05rem}
+.cmd{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid rgba(95,212,255,.15);padding:13px 4px;text-align:left;cursor:pointer;min-height:48px}
+.cmd i{font-style:normal;color:var(--b2);width:24px;text-align:center}
+.btn{background:rgba(30,123,255,.35);border:1px solid var(--b1);border-radius:6px;padding:11px 14px;cursor:pointer;min-height:44px}
+.btn:hover,.cmd:hover{background:rgba(30,123,255,.3)}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.opt.good{background:rgba(44,255,154,.25);border-color:var(--ok)}.opt.bad{background:rgba(255,92,122,.25);border-color:var(--bad)}
+.q{font-size:1.1rem;margin:6px 0 10px;line-height:1.4}
+.muted{color:var(--dim);font-size:.9rem}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=password],input[type=number],select{width:100%;background:rgba(2,11,31,.7);border:1px solid rgba(95,212,255,.5);border-radius:6px;padding:11px;min-height:44px}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(95,212,255,.15)}
+.item span{flex:1;word-break:break-word}.done{text-decoration:line-through;opacity:.5}
+.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:1.2rem;min-width:40px;min-height:40px}
+.stats{grid-area:stats}
+.stats div{display:flex;justify-content:space-between;padding:7px 0}
+.stats b{color:var(--b2)}
+.bar{height:5px;background:rgba(95,212,255,.2);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--b2);width:0}
+.log{grid-area:log;display:flex;flex-direction:column;min-height:0}
+#msgs{flex:1;overflow:auto;font-size:.95rem;line-height:1.45}
+.m{margin:5px 0}.m b{color:var(--b2)}.m.you b{color:var(--ok)}
+form{display:flex;gap:8px;margin-top:8px}
+@media(max-width:1000px){
+ .app{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"head" "stage" "side" "stats" "log";padding:10px;padding-bottom:84px;gap:10px}
+ header small,.clock span{display:none}header h1{font-size:1.15rem}.clock b{font-size:1.1rem}
+ .stage{min-height:360px}#lab{font-size:1.4rem}
+ .log{min-height:260px}#msgs{max-height:220px}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:20;flex-direction:row;justify-content:space-around;border-radius:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(3,14,40,.97)}
+ nav button{flex-direction:column;gap:2px;padding:6px 4px;font-size:.7rem;min-height:52px;flex:1;align-items:center;text-align:center}
+ nav button.on{box-shadow:inset 0 3px var(--b2);background:rgba(30,123,255,.25)}
+}
+@media(max-width:420px){#install{display:none!important}.online span{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="box">
+ <svg class="logo" viewBox="0 0 64 64"><path d="M6 58 28 6h8L58 58h-10L32 20 16 58z" fill="#1e7bff"/><path d="M24 46h16l4 9H20z" fill="#5fd4ff"/></svg>
+ <div><h1>S.A.G.E.</h1><small>Student Assistant for Guided Education</small></div>
+ <div class="sp"></div>
+ <button id="install">Install app</button>
+ <div class="online" id="net"><span class="dot"></span><span>ONLINE</span></div>
+ <div class="clock"><b id="clk">--:--</b><span id="dt"></span></div>
+</header>
+
+<nav class="box" id="nav">
+ <button data-v="home" class="on"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice</button>
+ <button data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.5"/></svg>Quiz</button>
+ <button data-v="cards"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h14v12"/></svg>Cards</button>
+ <button data-v="tasks"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>Planner</button>
+ <button data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Settings</button>
+</nav>
+
+<section class="box stage" id="stage">
+ <canvas id="wave"></canvas>
+ <div class="ring"><div class="r"></div><div class="r r2"></div>
+  <button id="mic" aria-label="Tap to talk"><svg viewBox="0 0 24 24"><path d="M12 14a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 14Zm6-3.5a6 6 0 0 1-12 0H4.5a7.5 7.5 0 0 0 6.75 7.46V21h1.5v-3.04A7.5 7.5 0 0 0 19.5 10.5Z"/></svg></button>
+ </div>
+ <div id="lab">Tap the mic</div><div id="sub">or type a question below</div>
+</section>
+
+<aside class="side">
+ <div class="box hello"><svg viewBox="0 0 64 64"><path d="M6 58 28 6h8L58 58h-10L32 20 16 58z" fill="#1e7bff"/></svg>
+  <div><h2>Hello, <span id="nm">Student</span>.</h2><p>Ready to study? Ask me anything or say “quiz me”.</p></div></div>
+ <div class="box" id="panel"></div>
+</aside>
+
+<section class="box stats">
+ <div><span>Accuracy</span><b id="acc">–</b></div>
+ <div class="bar"><i id="accb"></i></div>
+ <div><span>Questions answered</span><b id="ans">0</b></div>
+ <div><span>Flashcards</span><b id="cc">0</b></div>
+ <div><span>Focus timer</span><b id="tm">--:--</b></div>
+ <div><span>Voice input</span><b id="vi">…</b></div>
+</section>
+
+<section class="box log">
+ <div id="msgs"></div>
+ <form id="f"><input type="text" id="txt" placeholder="Type here if you can't speak…" autocomplete="off"><button class="btn">Send</button></form>
+</section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S=Object.assign({name:'Student',lang:'en-IN',key:'',model:'gemini-2.0-flash',hands:true,rate:1,cards:[],tasks:[],stats:{answered:0,correct:0}},(()=>{try{return JSON.parse(localStorage.getItem('sage'))||{}}catch(e){return{}}})());
+const save=()=>{try{localStorage.setItem('sage',JSON.stringify(S))}catch(e){}};
+
+/* ---------- Question bank (add your own) ---------- */
+const BANK=[
+{s:'Math',q:'What is 12 times 12?',o:['124','144','134','154'],a:1},
+{s:'Math',q:'What is the square root of 81?',o:['7','8','9','10'],a:2},
+{s:'Math',q:'The angles of a triangle add up to how many degrees?',o:['90','180','270','360'],a:1},
+{s:'Math',q:'What is 15 percent of 200?',o:['25','30','35','20'],a:1},
+{s:'Math',q:'Which of these is a prime number?',o:['21','27','33','29'],a:3},
+{s:'Math',q:'What is the value of pi, roughly?',o:['3.14','2.71','1.62','3.41'],a:0},
+{s:'Science',q:'What is the chemical formula of water?',o:['CO2','H2O','O2','NaCl'],a:1},
+{s:'Science',q:'Which planet is called the Red Planet?',o:['Venus','Jupiter','Mars','Mercury'],a:2},
+{s:'Science',q:'Which organelle is the powerhouse of the cell?',o:['Nucleus','Ribosome','Mitochondria','Vacuole'],a:2},
+{s:'Science',q:'Which gas do plants absorb for photosynthesis?',o:['Oxygen','Nitrogen','Hydrogen','Carbon dioxide'],a:3},
+{s:'Science',q:'What is the SI unit of force?',o:['Joule','Newton','Watt','Pascal'],a:1},
+{s:'Science',q:'What is the hardest natural substance?',o:['Diamond','Iron','Quartz','Granite'],a:0},
+{s:'Science',q:'Which is the largest planet in our solar system?',o:['Saturn','Earth','Neptune','Jupiter'],a:3},
+{s:'GK',q:'What is the capital of India?',o:['Mumbai','New Delhi','Chennai','Kolkata'],a:1},
+{s:'GK',q:'Which is the largest ocean?',o:['Atlantic','Indian','Pacific','Arctic'],a:2},
+{s:'GK',q:'Who wrote Romeo and Juliet?',o:['Charles Dickens','William Shakespeare','Mark Twain','Jane Austen'],a:1},
+{s:'GK',q:'How many continents are there?',o:['5','6','7','8'],a:2},
+{s:'GK',q:'Who is known as the Father of the Nation in India?',o:['Mahatma Gandhi','Jawaharlal Nehru','Subhas Bose','Sardar Patel'],a:0},
+{s:'English',q:'Which word means the same as happy?',o:['Sad','Joyful','Angry','Tired'],a:1},
+{s:'English',q:'What is the plural of child?',o:['Childs','Childes','Children','Childrens'],a:2},
+{s:'English',q:'Which word is the opposite of ancient?',o:['Old','Modern','Historic','Classic'],a:1},
+{s:'English',q:'Which of these words is a noun?',o:['Run','Quickly','Blue','Beauty'],a:3},
+{s:'English',q:'What is the past tense of go?',o:['Goed','Gone','Went','Going'],a:2},
+{s:'English',q:'Which spelling is correct?',o:['Neccessary','Necessary','Necesary','Nessecary'],a:1}];
+const SUBJECTS=[...new Set(BANK.map(b=>b.s.toLowerCase()))];
+
+/* ---------- UI state ---------- */
+let state='idle',view='home',quiz=null,flash=null,hist=[],tmr=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const LABELS={idle:['Tap the mic','or type a question below'],listening:['Listening…','Speak now…'],speaking:['Speaking…',''],thinking:['Thinking…','']};
+function setState(s){state=s;$('#stage').className='box stage '+s;$('#lab').textContent=LABELS[s][0];$('#sub').textContent=LABELS[s][1];tgt=s==='idle'?.06:s==='thinking'?.15:.7}
+function log(who,t){const d=document.createElement('div');d.className='m '+who;d.innerHTML='<b>'+(who==='you'?'You':'SAGE')+':</b> '+esc(t);$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9}
+const auto=()=>{if(S.hands&&(quiz||flash)&&SR)setTimeout(listen,300)};
+
+/* ---------- Speech ---------- */
+function speak(t,cb){
+ if(!('speechSynthesis' in window)){cb&&cb();return}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t.replace(/[*_#`]/g,''));u.lang=S.lang;u.rate=+S.rate||1;
+ const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.replace('_','-')===S.lang)||vs.find(v=>v.lang.startsWith(S.lang.slice(0,2)));if(v)u.voice=v;
+ u.onstart=()=>setState('speaking');let fin=false;const end=()=>{if(fin)return;fin=true;setState('idle');cb&&cb()};u.onend=end;u.onerror=end;
+ speechSynthesis.speak(u);
+}
+const say=(t,cb)=>{log('sage',t);speak(t,cb)};
+let rec=null;
+function listen(){
+ if(!SR){say('Voice input needs Chrome or Edge. You can type your question instead.');return}
+ if(state==='listening'){try{rec.stop()}catch(e){}return}
+ try{speechSynthesis.cancel()}catch(e){}
+ rec=new SR();rec.lang=S.lang;rec.interimResults=true;rec.continuous=false;let fin='',last='';
+ rec.onstart=()=>setState('listening');
+ rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;last=t;$('#sub').textContent=t;if(e.results[e.results.length-1].isFinal)fin=t};
+ rec.onend=()=>{if(state==='listening')setState('idle');const t=fin||last;if(t)handle(t)};
+ rec.onerror=e=>{setState('idle');if(e.error==='not-allowed'||e.error==='service-not-allowed')say('Microphone permission is blocked. Allow the mic for this site in your browser settings, and open the app over https or localhost.');else if(e.error==='network')say('Speech recognition needs an internet connection.')};
+ try{rec.start()}catch(e){}
+}
+$('#mic').onclick=listen;
+
+/* ---------- Helpers ---------- */
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF\u0900-\u097F\s]/g,' ').replace(/\s+/g,' ').trim();
+function match(said,exp){const a=norm(said),b=norm(exp);if(!a)return false;if(a===b||(b.length>2&&a.includes(b))||(a.length>3&&b.includes(a)))return true;const ew=b.split(' ').filter(w=>w.length>2);if(!ew.length)return false;return ew.filter(w=>a.includes(w)).length/ew.length>=.6}
+const stat=ok=>{S.stats.answered++;if(ok)S.stats.correct++;save();renderStats()};
+function renderStats(){const a=S.stats.answered,c=S.stats.correct;$('#acc').textContent=a?Math.round(c/a*100)+'%':'–';$('#accb').style.width=a?(c/a*100)+'%':0;$('#ans').textContent=a;$('#cc').textContent=S.cards.length;$('#nm').textContent=S.name}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+
+/* ---------- Quiz ---------- */
+const LET='ABCD';
+function startQuiz(l){
+ const sub=SUBJECTS.find(s=>l.includes(s)||(s==='gk'&&/general knowledge/.test(l)));
+ let pool=BANK.filter(b=>!sub||b.s.toLowerCase()===sub);if(!pool.length)pool=BANK;
+ quiz={list:shuffle(pool).slice(0,5),i:0,score:0,sel:-1,sub:sub||'mixed'};setView('quiz');
+ say(`Starting a ${quiz.sub} quiz with ${quiz.list.length} questions. Say A, B, C or D to answer, or say stop.`,()=>askQ());
+}
+function askQ(){const q=quiz.list[quiz.i];quiz.sel=-1;renderPanel();speak(`Question ${quiz.i+1}. ${q.q} `+q.o.map((o,i)=>LET[i]+', '+o).join('. '),auto);log('sage',`Q${quiz.i+1}: ${q.q}`)}
+function parseChoice(l,opts){
+ const n=norm(l);for(let i=0;i<opts.length;i++){const o=norm(opts[i]);if(o&&(n===o||n.includes(o)))return i}
+ const map={a:0,ay:0,eh:0,hey:0,b:1,be:1,bee:1,c:2,see:2,sea:2,d:3,dee:3,one:0,two:1,three:2,four:3,first:0,second:1,third:2,fourth:3,'1':0,'2':1,'3':2,'4':3};
+ for(const t of n.split(' '))if(t in map)return map[t];return -1}
+function answerQ(k){
+ const q=quiz.list[quiz.i];quiz.sel=k;const ok=k===q.a;if(ok)quiz.score++;stat(ok);renderPanel();
+ const msg=ok?'Correct!':`Not quite. The answer is ${LET[q.a]}, ${q.o[q.a]}.`;
+ quiz.i++;say(msg,()=>setTimeout(nextQ,700));
+}
+function nextQ(){if(!quiz)return;if(quiz.i>=quiz.list.length){const p=Math.round(quiz.score/quiz.list.length*100);const m=`Quiz complete. You scored ${quiz.score} out of ${quiz.list.length}, that is ${p} percent. ${p>=80?'Excellent work!':p>=50?'Good effort, keep practising.':'Let us review the basics and try again.'}`;quiz=null;renderPanel();say(m);return}askQ()}
+function clickAnswer(k){if(quiz&&quiz.sel<0){try{speechSynthesis.cancel();rec&&rec.abort()}catch(e){}answerQ(k)}}
+
+/* ---------- Flashcards ---------- */
+function startFlash(){if(!S.cards.length){say('You have no flashcards yet. Say, remember photosynthesis is how plants make food.');return}flash={list:shuffle(S.cards),i:0,ok:0};setView('cards');askCard()}
+function askCard(){if(!flash)return;if(flash.i>=flash.list.length){const m=`Review finished. You got ${flash.ok} of ${flash.list.length} right.`;flash=null;renderPanel();say(m);return}const c=flash.list[flash.i];renderPanel();say(`Card ${flash.i+1}. ${c.q}?`,auto)}
+function addCard(q,a){S.cards.push({q:q.trim(),a:a.trim()});save();renderStats();if(view==='cards')renderPanel()}
+
+/* ---------- Timer ---------- */
+function startTimer(sec,label){
+ if(tmr)clearInterval(tmr.id);const end=Date.now()+sec*1000;
+ const tick=()=>{const r=Math.max(0,Math.round((end-Date.now())/1000));$('#tm').textContent=fmt(r);if(r<=0){clearInterval(tmr.id);tmr=null;$('#tm').textContent='--:--';say(`Time is up! Your ${label} has finished. Take a short break.`)}};
+ tmr={id:setInterval(tick,500)};tick();say(`${label} started for ${Math.round(sec/60*10)/10} minutes. Stay focused!`);
+}
+
+/* ---------- Math & conversion ---------- */
+function mathEval(t){
+ let s=' '+t.toLowerCase().replace(/,/g,'')+' ';
+ s=s.replace(/square root of ([\d.]+)/g,'Math.sqrt($1)').replace(/([\d.]+) squared/g,'($1**2)').replace(/([\d.]+) cubed/g,'($1**3)').replace(/([\d.]+) (?:to the power of|power) ([\d.]+)/g,'($1**$2)').replace(/([\d.]+) ?(?:percent|%) of ([\d.]+)/g,'($1/100*$2)').replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/(multiplied by|\btimes\b|\binto\b|×|\bx\b)/g,'*').replace(/(divided by|\bover\b|÷)/g,'/').replace(/\^/g,'**');
+ if(!/\d/.test(s))return null;if(!/^[\s\d.+\-*/%()]*$/.test(s.replace(/Math\.sqrt/g,'')))return null;
+ try{const v=Function('"use strict";return ('+s+')')();return typeof v==='number'&&isFinite(v)?+v.toFixed(6):null}catch(e){return null}}
+const UN={km:['l',1000],kilometer:['l',1000],kilometers:['l',1000],kilometre:['l',1000],kilometres:['l',1000],m:['l',1],meter:['l',1],meters:['l',1],metre:['l',1],metres:['l',1],cm:['l',.01],centimeter:['l',.01],centimeters:['l',.01],mm:['l',.001],mile:['l',1609.344],miles:['l',1609.344],foot:['l',.3048],feet:['l',.3048],inch:['l',.0254],inches:['l',.0254],
+kg:['m',1],kilogram:['m',1],kilograms:['m',1],g:['m',.001],gram:['m',.001],grams:['m',.001],pound:['m',.453592],pounds:['m',.453592],lb:['m',.453592],lbs:['m',.453592],
+liter:['v',1],liters:['v',1],litre:['v',1],litres:['v',1],l:['v',1],ml:['v',.001],gallon:['v',3.78541],gallons:['v',3.78541],
+celsius:['t','c'],fahrenheit:['t','f'],kelvin:['t','k']};
+function convert(n,a,b){const x=UN[a],y=UN[b];if(!x||!y||x[0]!==y[0])return null;if(x[0]==='t'){let c=x[1]==='c'?n:x[1]==='f'?(n-32)*5/9:n-273.15;return y[1]==='c'?c:y[1]==='f'?c*9/5+32:c+273.15}return n*x[1]/y[1]}
+
+/* ---------- Knowledge: Wikipedia, dictionary, Gemini ---------- */
+async function wiki(q){const lg=S.lang.slice(0,2),base=`https://${lg}.wikipedia.org`;
+ const s=await(await fetch(`${base}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`)).json();
+ const t=s.query?.search?.[0]?.title;if(!t)return null;
+ const r=await(await fetch(`${base}/api/rest_v1/page/summary/${encodeURIComponent(t)}`)).json();return r.extract?{title:t,text:r.extract}:null}
+async function define(w){const r=await fetch('https://api.dictionaryapi.dev/v2/entries/en/'+encodeURIComponent(w));if(!r.ok)return null;const j=await r.json();const m=j[0]?.meanings?.[0];const d=m?.definitions?.[0];return d?`${w}, ${m.partOfSpeech}: ${d.definition}${d.example?'. For example: '+d.example:''}`:null}
+async function askAI(q){
+ const sys='You are a friendly, patient tutor for students. Explain clearly in under 100 words with one simple example, then ask one short question to check understanding. Reply in the same language the student uses. Plain text only, no markdown.';
+ hist.push({role:'user',parts:[{text:q}]});hist=hist.slice(-8);
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(S.model)}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist})});
+ const j=await r.json();const a=j.candidates?.[0]?.content?.parts?.[0]?.text;if(!a)throw new Error(j.error?.message||'No answer from AI');
+ hist.push({role:'model',parts:[{text:a}]});return a}
+async function tutor(q){
+ setState('thinking');
+ if(S.key){say(await askAI(q));return}
+ const topic=q.replace(/^(please |can you |could you )?(explain|what is|what are|what's|who is|who was|tell me about|teach me|describe)\s+/i,'').replace(/^(the|a|an)\s+/i,'');
+ const w=await wiki(topic);
+ if(w)say(`${w.title}. ${w.text.split(/(?<=[.!?])\s+/).slice(0,3).join(' ')}`);
+ else say("I couldn't find that. Try rephrasing, or add a free Gemini key in Settings for full tutoring.");
+}
+
+/* ---------- Command router ---------- */
+async function handle(raw){
+ const t=raw.trim();if(!t)return;log('you',t);$('#sub').textContent='';
+ const l=t.toLowerCase().replace(/[?!.,]+$/,'');
+ try{await route(t,l)}catch(e){setState('idle');say('Sorry, something went wrong: '+e.message)}
+}
+async function route(t,l){
+ let m;
+ if(quiz){
+  if(/\b(stop|quit|cancel|end)\b/.test(l)){quiz=null;renderPanel();return say('Quiz stopped.')}
+  if(/\b(repeat|again)\b/.test(l))return askQ();
+  if(/\b(skip|next|pass)\b/.test(l)){quiz.i++;return nextQ()}
+  const k=parseChoice(l,quiz.list[quiz.i].o);if(k<0)return say("I didn't catch the option. Say A, B, C or D.",auto);
+  return answerQ(k)}
+ if(flash){const c=flash.list[flash.i];
+  if(/\b(stop|quit|end|cancel)\b/.test(l)){flash=null;renderPanel();return say('Review stopped.')}
+  if(/show.*answer|reveal|don'?t know|no idea|\bskip\b|\bpass\b/.test(l)){flash.i++;return say(`The answer is ${c.a}.`,()=>askCard())}
+  if(match(l,c.a)){flash.ok++;stat(true);flash.i++;return say('Correct!',()=>askCard())}
+  stat(false);return say('Not quite. Try again, or say show answer.',auto)}
+ if(m=l.match(/(?:my name is|call me)\s+(.+)/)){S.name=m[1].replace(/\b\w/g,c=>c.toUpperCase());save();renderStats();return say(`Nice to meet you, ${S.name}!`)}
+ if(/\b(quiz|test)\s+me\b|start (a |an )?(quiz|test)|take a (quiz|test)|\bmock test\b/.test(l))return startQuiz(l);
+ if(/(review|practice|revise|study)\s+(my\s+)?(flash ?cards?|cards)|test me on my cards/.test(l))return startFlash();
+ if(m=t.match(/(?:remember|add (?:a )?(?:flash ?card|card)|note)[:,]?\s+(.+?)\s+(?:is|are|means|answer is|answer|equals|=)\s+(.+)/i)){addCard(m[1],m[2]);return say(`Saved flashcard: ${m[1]} — ${m[2]}.`)}
+ if(/(cancel|stop) (the )?(timer|pomodoro)/.test(l)){if(tmr){clearInterval(tmr.id);tmr=null;$('#tm').textContent='--:--'}return say('Timer cancelled.')}
+ if(/timer|pomodoro|focus|study for \d/.test(l)){
+  if(/pomodoro/.test(l)&&!/\d/.test(l))return startTimer(25*60,'pomodoro');
+  m=l.match(/(\d+(?:\.\d+)?)\s*(hour|hr|minute|min|second|sec)/);
+  if(m){const u=m[2][0]==='h'?3600:m[2][0]==='m'?60:1;return startTimer(m[1]*u,'focus timer')}
+  return startTimer(25*60,'focus timer')}
+ if(m=t.match(/^(?:add|create)(?: a| an)?\s+(?:task|todo|to-do|reminder)[:,]?\s+(.+)/i)||t.match(/^add\s+(.+?)\s+to (?:my )?(?:tasks|list|plan|planner)/i)){S.tasks.push({t:m[1],d:false});save();if(view==='tasks')renderPanel();return say(`Added task: ${m[1]}.`)}
+ if(m=l.match(/(?:done|complete|completed|finish|finished)\s+(?:task\s+)?(?:number\s+)?(\d+)/)){const i=+m[1]-1;if(S.tasks[i]){S.tasks[i].d=true;save();renderPanel();return say(`Marked task ${i+1} as done.`)}return say("I couldn't find that task number.")}
+ if(/clear (all )?(my )?tasks/.test(l)){S.tasks=[];save();renderPanel();return say('All tasks cleared.')}
+ if(/\b(my )?(tasks|to-?do list|study plan|planner)\b/.test(l)&&/show|read|list|what|open|my/.test(l)){setView('tasks');const p=S.tasks.filter(x=>!x.d);return say(p.length?`You have ${p.length} pending tasks. `+p.map((x,i)=>`${i+1}, ${x.t}`).join('. '):'You have no pending tasks.')}
+ if(/\b(score|progress|stats|how am i doing|accuracy)\b/.test(l)){const a=S.stats.answered;return say(a?`You have answered ${a} questions with ${Math.round(S.stats.correct/a*100)} percent accuracy, and you have ${S.cards.length} flashcards.`:'You have not answered any questions yet. Say quiz me to begin.')}
+ if(m=l.match(/^(?:define|meaning of|what is the meaning of|what does (.+) mean)\s*(.*)/)){const w=(m[1]||m[2]||'').trim();if(w){setState('thinking');const d=await define(w.split(' ')[0]);return d?say(d):say(`I couldn't find a definition for ${w}.`)}}
+ if(m=l.match(/convert\s+([\d.]+)\s*([a-z]+)\s+(?:to|into|in)\s+([a-z]+)/)){const r=convert(+m[1],m[2],m[3]);return r==null?say("I can't convert those units.",null):say(`${m[1]} ${m[2]} is ${+r.toFixed(4)} ${m[3]}.`)}
+ if(/\b(what time|time is it|current time)\b/.test(l))return say('It is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.');
+ if(/\b(what('s| is) (the )?(date|day)|today'?s date)\b/.test(l))return say('Today is '+new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
+ if(/^(help|what can you do)/.test(l))return say('I can explain topics, quiz you, run flashcard reviews, define words, solve math, convert units, start focus timers, and manage your study tasks. Try saying: quiz me on science, or explain photosynthesis.');
+ if(/^(hi|hello|hey)\b/.test(l))return say(`Hello ${S.name}! What would you like to study today?`);
+ if(/\d/.test(l)&&/[+\-*/x×÷^%]|plus|minus|times|divided|power|squared|cubed|percent|square root/.test(l)){const v=mathEval(l.replace(/^(calculate|compute|solve|what is|what's|how much is)\s+/,''));if(v!==null)return say(`The answer is ${v}.`)}
+ await tutor(t);
+}
+
+/* ---------- Panels ---------- */
+function setView(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderPanel()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const QUICK=[['🧠','Quiz me','quiz me'],['📘','Explain photosynthesis','explain photosynthesis'],['🗂','Review my flashcards','review my flashcards'],['⏱','25-minute focus timer','start pomodoro'],['📖','Define serendipity','define serendipity'],['➗','15 percent of 240','what is 15 percent of 240'],['🔁','Convert 5 km to miles','convert 5 km to miles'],['📈','My progress','my progress']];
+function renderPanel(){
+ const p=$('#panel');
+ if(view==='home')p.innerHTML='<h3>Quick commands</h3>'+QUICK.map((c,i)=>`<button class="cmd" data-i="${i}"><i>${c[0]}</i>${c[1]}</button>`).join('');
+ else if(view==='quiz'){
+  if(quiz){const q=quiz.list[Math.min(quiz.i,quiz.list.length-1)],shown=quiz.sel>=0?quiz.i-1:quiz.i;const qq=quiz.list[Math.max(0,shown)];
+   p.innerHTML=`<h3>${esc(quiz.sub.toUpperCase())} quiz · ${Math.min(shown+1,quiz.list.length)}/${quiz.list.length} · score ${quiz.score}</h3><div class="q">${esc(qq.q)}</div>`+qq.o.map((o,i)=>`<button class="btn opt ${quiz.sel>=0?(i===qq.a?'good':i===quiz.sel?'bad':''):''}" data-k="${i}">${LET[i]}. ${esc(o)}</button>`).join('')+'<div class="row"><button class="btn" id="qstop">Stop quiz</button></div>'}
+  else p.innerHTML='<h3>Start a quiz</h3><p class="muted">5 random questions. Answer by voice (A, B, C, D) or tap.</p><div class="row">'+['mixed',...SUBJECTS].map(s=>`<button class="btn qs" data-s="${s}">${s.toUpperCase()}</button>`).join('')+'</div>'}
+ else if(view==='cards'){
+  p.innerHTML=`<h3>Flashcards (${S.cards.length})</h3>`+(flash?`<div class="q">Card ${Math.min(flash.i+1,flash.list.length)}/${flash.list.length}: ${esc((flash.list[flash.i]||{}).q||'')}</div><p class="muted">Say your answer, or “show answer”.</p><button class="btn" id="fstop">Stop review</button>`:
+   `<div class="row"><input type="text" id="cq" placeholder="Question / term"></div><div class="row"><input type="text" id="ca" placeholder="Answer"></div><div class="row"><button class="btn" id="cadd">Add card</button><button class="btn" id="crev">Review by voice</button></div>`+S.cards.map((c,i)=>`<div class="item"><span><b>${esc(c.q)}</b><br><span class="muted">${esc(c.a)}</span></span><button class="x" data-d="${i}">✕</button></div>`).join('')+'<p class="muted">Tip: say “remember mitosis is cell division”.</p>')}
+ else if(view==='tasks')p.innerHTML=`<h3>Study planner</h3><div class="row"><input type="text" id="tn" placeholder="Add a task, e.g. Revise chapter 4"><button class="btn" id="tadd">Add</button></div>`+(S.tasks.length?S.tasks.map((x,i)=>`<div class="item"><input type="checkbox" data-c="${i}" ${x.d?'checked':''}><span class="${x.d?'done':''}">${esc(x.t)}</span><button class="x" data-t="${i}">✕</button></div>`).join(''):'<p class="muted">No tasks yet. Say “add task revise algebra”.</p>');
+ else if(view==='settings')p.innerHTML=`<h3>Settings</h3>
+  <label class="muted">Your name</label><div class="row"><input type="text" id="sn" value="${esc(S.name)}"></div>
+  <label class="muted">Language (voice input and output)</label><div class="row"><select id="sl">${[['en-IN','English (India)'],['en-US','English (US)'],['en-GB','English (UK)'],['ta-IN','Tamil'],['hi-IN','Hindi'],['te-IN','Telugu'],['ml-IN','Malayalam'],['kn-IN','Kannada']].map(x=>`<option value="${x[0]}" ${S.lang===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+  <label class="muted">Speech speed (${S.rate})</label><div class="row"><input type="range" id="sr" min="0.7" max="1.4" step="0.1" value="${S.rate}" style="width:100%"></div>
+  <div class="row"><label><input type="checkbox" id="sh" ${S.hands?'checked':''}> Hands-free: listen again automatically during quizzes</label></div>
+  <label class="muted">Optional free Gemini API key (enables full AI tutoring; stored only on this device)</label><div class="row"><input type="password" id="sk" value="${esc(S.key)}" placeholder="AIza…"></div>
+  <label class="muted">Gemini model</label><div class="row"><input type="text" id="sm" value="${esc(S.model)}"></div>
+  <div class="row"><button class="btn" id="ssave">Save</button><button class="btn" id="sreset">Reset progress</button></div>`;
+ bind();
+}
+function bind(){
+ const $$=(s,f)=>p().querySelectorAll(s).forEach(f),p=()=>$('#panel');
+ $$('.cmd',b=>b.onclick=()=>handle(QUICK[b.dataset.i][2]));
+ $$('.opt',b=>b.onclick=()=>clickAnswer(+b.dataset.k));
+ $$('.qs',b=>b.onclick=()=>startQuiz(b.dataset.s));
+ const g=id=>document.getElementById(id);
+ g('qstop')&&(g('qstop').onclick=()=>{quiz=null;try{speechSynthesis.cancel()}catch(e){}setState('idle');renderPanel()});
+ g('fstop')&&(g('fstop').onclick=()=>{flash=null;renderPanel()});
+ g('cadd')&&(g('cadd').onclick=()=>{const q=g('cq').value,a=g('ca').value;if(q&&a)addCard(q,a)});
+ g('crev')&&(g('crev').onclick=startFlash);
+ $$('[data-d]',b=>b.onclick=()=>{S.cards.splice(+b.dataset.d,1);save();renderStats();renderPanel()});
+ g('tadd')&&(g('tadd').onclick=()=>{const v=g('tn').value.trim();if(v){S.tasks.push({t:v,d:false});save();renderPanel()}});
+ $$('[data-c]',b=>b.onchange=()=>{S.tasks[+b.dataset.c].d=b.checked;save();renderPanel()});
+ $$('[data-t]',b=>b.onclick=()=>{S.tasks.splice(+b.dataset.t,1);save();renderPanel()});
+ g('ssave')&&(g('ssave').onclick=()=>{S.name=g('sn').value.trim()||'Student';S.lang=g('sl').value;S.rate=g('sr').value;S.hands=g('sh').checked;S.key=g('sk').value.trim();S.model=g('sm').value.trim()||'gemini-2.0-flash';save();renderStats();say('Settings saved.')});
+ g('sreset')&&(g('sreset').onclick=()=>{if(confirm('Reset score and progress?')){S.stats={answered:0,correct:0};save();renderStats()}});
+}
+
+/* ---------- Waveform ---------- */
+const cv=$('#wave'),cx=cv.getContext('2d');let amp=.06,tgt=.06;
+function resize(){const d=devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d}
+addEventListener('resize',resize);
+function draw(ts){const d=devicePixelRatio||1;amp+=(tgt-amp)*.08;const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+ const step=7*d,n=Math.floor(W/step),gap=Math.min(150*d,W*.3);
+ for(let i=0;i<n;i++){const x=i*step,dd=Math.abs(x-W/2);if(dd<gap)continue;const env=Math.min(1,(dd-gap)/(W/2-gap));
+  const h=((Math.abs(Math.sin(i*.7+ts/130))*.6+Math.random()*.4)*amp*H*.5*(1-env*.7))+2*d;
+  cx.fillStyle=`rgba(80,190,255,${.9-env*.6})`;cx.fillRect(x,H*.42-h/2,3*d,h)}
+ requestAnimationFrame(draw)}
+
+/* ---------- Clock, network, PWA ---------- */
+function tick(){const n=new Date();$('#clk').textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});$('#dt').textContent=n.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}
+function net(){const o=navigator.onLine;$('#net').className='online'+(o?'':' off');$('#net').lastChild.textContent=o?'ONLINE':'OFFLINE'}
+addEventListener('online',net);addEventListener('offline',net);
+let dip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#install').style.display='block'});
+$('#install').onclick=async()=>{if(dip){dip.prompt();dip=null;$('#install').style.display='none'}};
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('#f').onsubmit=e=>{e.preventDefault();const v=$('#txt').value;$('#txt').value='';handle(v)};
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+
+resize();requestAnimationFrame(draw);tick();setInterval(tick,10000);net();renderStats();setView('home');
+$('#vi').textContent=SR?'Ready':'Type only';
+log('sage',`Hello ${S.name}! Tap the mic and say “quiz me”, “explain photosynthesis”, or “start pomodoro”.`);
+</script>
+</body>
+</html>
